@@ -2,45 +2,58 @@
 source: src/nixpkgs_review.rs
 expression: "ReportMarkdownRenderer::new().render(&report, &reporter())"
 ---
-## :x: `nixpkgs-review` result
+## :x: `nixpkgs-review` [#1337](https://github.com/NixOS/nixpkgs/pull/1337)
 
-Generated using [`nixpkgs-review-gha`](https://github.com/Defelo/nixpkgs-review-gha) ([`f0bf939`](https://github.com/Defelo/nixpkgs-review-gha/commit/f0bf93978802df847890d6f70aa57464cfab48f3))
+[`842d0b3`](https://github.com/NixOS/nixpkgs/commit/842d0b3850da7fb970fd81c60b7527ff8e3a3c63) ([+changes](https://github.com/NixOS/nixpkgs/compare/842d0b3850da7fb970fd81c60b7527ff8e3a3c63..pull/1337/head)) · merge [`d8b0866`](https://github.com/NixOS/nixpkgs/commit/d8b086693fa2d763b675ecf2373f7a3b8ca9755d) · by @some-user · [logs](https://github.com/some-user/nixpkgs-review-gha/actions/runs/42/attempts/1) · [nixpkgs-review-gha](https://github.com/some-user/nixpkgs-review-gha) [`f0bf939`](https://github.com/some-user/nixpkgs-review-gha/commit/f0bf93978802df847890d6f70aa57464cfab48f3)
 
-Command: `nixpkgs-review pr 1337 -a extra-package --build-args='--max-jobs 1'`
-Commit: [`842d0b3850da7fb970fd81c60b7527ff8e3a3c63`](https://github.com/NixOS/nixpkgs/commit/842d0b3850da7fb970fd81c60b7527ff8e3a3c63) ([subsequent changes](https://github.com/NixOS/nixpkgs/compare/842d0b3850da7fb970fd81c60b7527ff8e3a3c63..pull/1337/head))
-Merge: [`d8b086693fa2d763b675ecf2373f7a3b8ca9755d`](https://github.com/NixOS/nixpkgs/commit/d8b086693fa2d763b675ecf2373f7a3b8ca9755d)
-
-Triggered by @some-user (123456)
-Logs: https://github.com/some-user/nixpkgs-review-gha/actions/runs/42/attempts/1
-
+| System | Result |
+| :-- | :-- |
+| `x86_64-linux` | :x: 1 failed · :x: 1 still failing · :white_check_mark: 1 tests built · :white_check_mark: 1 built · :fast_forward: 3 skipped · :grey_question: 1 unsupported |
+| `aarch64-linux` | :white_check_mark: no rebuilds |
+| `aarch64-darwin` <sub>sandbox = relaxed</sub> | :white_check_mark: 1 built |
 
 
----
-### `x86_64-linux`
+<details open><summary>Packages</summary>
+
+**`x86_64-linux`**
+
 <details><summary>:fast_forward: 1 package marked as broken and skipped:</summary><ul>
 <li>broken_pkg</li>
-</ul></details><details><summary>:fast_forward: 1 package present in ofBorgs evaluation, but not found in the checkout:</summary><ul>
+</ul></details>
+<details><summary>:fast_forward: 1 package present in ofBorgs evaluation, but not found in the checkout:</summary><ul>
 <li>non_existent_pkg</li>
-</ul></details><details><summary>:fast_forward: 1 package blacklisted:</summary><ul>
+</ul></details>
+<details><summary>:fast_forward: 1 package blacklisted:</summary><ul>
 <li>blacklisted_pkg</li>
-</ul></details><details><summary>:x: 1 package failed to build:</summary><ul>
+</ul></details>
+<details open><summary>:x: 1 package failed to build:</summary><ul>
 <li>failed_pkg</li>
-</ul></details><details><summary>:x: 1 package still failing to build (also failed on master):</summary><ul>
+</ul></details>
+<details open><summary>:x: 1 package still failing to build (also failed on master):</summary><ul>
 <li>still_failing_pkg</li>
-</ul></details><details><summary>:white_check_mark: 1 test built:</summary><ul>
+</ul></details>
+<details><summary>:white_check_mark: 1 test built:</summary><ul>
 <li>tests_pkg</li>
-</ul></details><details><summary>:white_check_mark: 1 package built:</summary><ul>
+</ul></details>
+<details><summary>:white_check_mark: 1 package built:</summary><ul>
 <li>built_pkg (foo, bar)</li>
-</ul></details><details><summary>:grey_question: 1 package not supported on this runner:</summary><ul>
+</ul></details>
+<details><summary>:grey_question: 1 package not supported on this runner:</summary><ul>
 <li>unsupported_pkg</li>
 </ul></details>
 
----
-### `aarch64-linux`
-:white_check_mark: *No rebuilds*
+**`aarch64-darwin`**
 
----
-### `aarch64-darwin` (sandbox = relaxed)
 <details><summary>:white_check_mark: 1 package built:</summary><ul>
 <li>asdf</li>
 </ul></details>
+
+</details>
+
+<details><summary>Command</summary>
+
+```shell
+nixpkgs-review pr 1337 -a extra-package --build-args='--max-jobs 1'
+```
+
+</details>

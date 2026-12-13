@@ -57,6 +57,13 @@ impl ReportMarkdownRenderer {
                 Ok(report.has_rebuilds().into())
             },
         );
+        tera.register_function("system_summary", |args: &HashMap<String, tera::Value>| {
+            let report = args
+                .get("report")
+                .ok_or_else(|| tera::Error::msg("system_summary: argument 'report' is missing"))?;
+            let report = tera::from_value::<SystemReport>(report.clone())?;
+            Ok(report.summary().into())
+        });
         Self(tera)
     }
 
@@ -68,6 +75,7 @@ impl ReportMarkdownRenderer {
             #[serde(flatten)]
             reporter: &'a Claims,
             success: bool,
+            has_rebuilds: bool,
             logs_url: &'a str,
         }
 
@@ -75,6 +83,7 @@ impl ReportMarkdownRenderer {
             report,
             reporter,
             success: report.is_success(),
+            has_rebuilds: report.systems.iter().any(SystemReport::has_rebuilds),
             logs_url: &reporter.logs_url(),
         })
         .unwrap();
@@ -118,6 +127,29 @@ impl SystemReport {
 
     fn is_success(&self) -> bool {
         self.failed.is_empty() && self.still_failing.is_empty()
+    }
+
+    /// One-line outcome for the summary table, e.g. `:x: 1 failed · :white_check_mark: 3 built`.
+    fn summary(&self) -> String {
+        let skipped = self.broken.len() + self.non_existent.len() + self.blacklisted.len();
+        let parts = [
+            (":x:", self.failed.len(), "failed"),
+            (":x:", self.still_failing.len(), "still failing"),
+            (":white_check_mark:", self.tests.len(), "tests built"),
+            (":white_check_mark:", self.built.len(), "built"),
+            (":fast_forward:", skipped, "skipped"),
+            (":grey_question:", self.unsupported.len(), "unsupported"),
+        ]
+        .into_iter()
+        .filter(|&(_, n, _)| n != 0)
+        .map(|(icon, n, what)| format!("{icon} {n} {what}"))
+        .collect::<Vec<_>>();
+
+        if parts.is_empty() {
+            ":white_check_mark: no rebuilds".into()
+        } else {
+            parts.join(" · ")
+        }
     }
 }
 

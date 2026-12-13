@@ -10,7 +10,6 @@ let merge = $pr.merge_commit_sha
 let systems = [
   x86_64-linux
   aarch64-linux
-  x86_64-darwin
   aarch64-darwin
   riscv64-linux
 ]
@@ -35,50 +34,79 @@ gha group "generate report" {
     $nixpkgsReviewCmd += $" --build-args='($inputs.extra-build-args)'"
   }
 
-  mut report = ""
-  $report += $"## ($icon) `nixpkgs-review` result\n\n"
-  $report += $"Generated using [`nixpkgs-review-gha`]\(https://github.com/Defelo/nixpkgs-review-gha) \([`($env.SHA | str substring ..<7)`]\(https://github.com/Defelo/nixpkgs-review-gha/commit/($env.SHA)))\n\n"
-  $report += $"Command: `($nixpkgsReviewCmd)`\n"
-  $report += $"Commit: [`($head)`]\(https://github.com/NixOS/nixpkgs/commit/($head)) \([subsequent changes]\(https://github.com/NixOS/nixpkgs/compare/($head)..pull/($inputs.pr)/head))\n"
-  $report += $"Merge: [`($merge)`]\(https://github.com/NixOS/nixpkgs/commit/($merge))\n\n"
-  $report += $"Logs: https://github.com/($env.REPO)/actions/runs/($env.RUN_ID)/attempts/($env.RUN_ATTEMPT)\n\n"
+  let short = {|sha| $sha | str substring ..<7 }
+  let hasRebuilds = {|it| $it.result | values | flatten | is-not-empty }
+  let repoUrl = $"https://github.com/($env.REPO)"
 
-  $reports
-  | where ($it.fetchCmd | is-not-empty)
-  | each { $"<li><details><summary><code>($in.system)</code></summary>\n\n```shell\n($in.fetchCmd)\n```\n</details></li>\n" }
-  | str join
-  | if ($in | is-not-empty) {
-    $report += $"<details><summary>Download packages from cache:</summary><ul>\n($in)</ul></details>\n\n"
+  let summarize = {|result|
+    let skipped = [$result.broken $result.non_existent $result.blacklisted] | each { length } | math sum
+    [
+      [":x:" ($result.failed | length) "failed"]
+      [":x:" ($result.still_failing | length) "still failing"]
+      [":white_check_mark:" ($result.tests | length) "tests built"]
+      [":white_check_mark:" ($result.built | length) "built"]
+      [":fast_forward:" $skipped "skipped"]
+      [":grey_question:" ($result.unsupported | length) "unsupported"]
+    ]
+    | where {|p| $p.1 > 0 }
+    | each {|p| $"($p.0) ($p.1) ($p.2)" }
+    | if ($in | is-empty) { ":white_check_mark: no rebuilds" } else { str join " · " }
   }
 
-  let htmlPkgsSection = {|emoji, packages, msg, what = "package"|
+  let htmlPkgsSection = {|emoji, packages, msg, what = "package", open = false|
     if ($packages | is-empty) { return "" }
     let plural = if ($packages | length) > 1 { "s" } else { "" }
+    let openAttr = if $open { " open" } else { "" }
     $packages
     | each {|pkg|
       $pkg.name
       | if ($pkg.aliases | is-not-empty) { $"($in) \(($pkg.aliases | str join ', '))" } else { }
-      | $"    <li>($in)</li>\n"
+      | $"<li>($in)</li>\n"
     }
     | str join
-    | $"<details>\n  <summary>($emoji) ($packages | length) ($what)($plural) ($msg):</summary>\n  <ul>\n($in)  </ul>\n</details>\n"
+    | $"<details($openAttr)><summary>($emoji) ($packages | length) ($what)($plural) ($msg):</summary><ul>\n($in)</ul></details>\n"
   }
 
-  for it in $reports {
-    let hasRebuilds = $it.result | values | flatten | is-not-empty
-    let systemSuffix = if $it.system !~ '-linux$' and $hasRebuilds { $" \(sandbox = ($it.nixConfig.sandbox))" }
+  mut report = ""
+  $report += $"## ($icon) `nixpkgs-review` [#($inputs.pr)]\(https://github.com/NixOS/nixpkgs/pull/($inputs.pr))\n\n"
+  $report += $"[`(do $short $head)`]\(https://github.com/NixOS/nixpkgs/commit/($head)) \([+changes]\(https://github.com/NixOS/nixpkgs/compare/($head)..pull/($inputs.pr)/head))"
+  $report += $" · merge [`(do $short $merge)`]\(https://github.com/NixOS/nixpkgs/commit/($merge))"
+  $report += $" · [logs]\(($repoUrl)/actions/runs/($env.RUN_ID)/attempts/($env.RUN_ATTEMPT))"
+  $report += $" · [nixpkgs-review-gha]\(($repoUrl)) [`(do $short $env.SHA)`]\(($repoUrl)/commit/($env.SHA))\n\n"
 
-    $report += "\n---\n"
-    $report += $"### `($it.system)`($systemSuffix)\n"
-    $report += do $htmlPkgsSection ":fast_forward:" $it.result.broken "marked as broken and skipped"
-    $report += do $htmlPkgsSection ":fast_forward:" $it.result.non_existent "present in ofBorgs evaluation, but not found in the checkout"
-    $report += do $htmlPkgsSection ":fast_forward:" $it.result.blacklisted "blacklisted"
-    $report += do $htmlPkgsSection ":x:" $it.result.failed "failed to build"
-    $report += do $htmlPkgsSection ":x:" $it.result.still_failing $"still failing to build \(also failed on ($base_ref))"
-    $report += do $htmlPkgsSection ":white_check_mark:" $it.result.tests "built" "test"
-    $report += do $htmlPkgsSection ":white_check_mark:" $it.result.built "built"
-    $report += do $htmlPkgsSection ":grey_question:" $it.result.unsupported "not supported on this runner"
-    if not $hasRebuilds { $report += ":white_check_mark: *No rebuilds*\n" }
+  $report += "| System | Result |\n| :-- | :-- |\n"
+  for it in $reports {
+    let sandbox = if $it.system !~ '-linux$' and (do $hasRebuilds $it) { $" <sub>sandbox = ($it.nixConfig.sandbox)</sub>" } else { "" }
+    $report += $"| `($it.system)`($sandbox) | (do $summarize $it.result) |\n"
+  }
+  $report += "\n"
+
+  let withRebuilds = $reports | where {|it| do $hasRebuilds $it }
+  if ($withRebuilds | is-not-empty) {
+    let openAttr = if $success { "" } else { " open" }
+    $report += $"<details($openAttr)><summary>Packages</summary>\n"
+    for it in $withRebuilds {
+      $report += $"\n**`($it.system)`**\n\n"
+      $report += do $htmlPkgsSection ":fast_forward:" $it.result.broken "marked as broken and skipped"
+      $report += do $htmlPkgsSection ":fast_forward:" $it.result.non_existent "present in ofBorgs evaluation, but not found in the checkout"
+      $report += do $htmlPkgsSection ":fast_forward:" $it.result.blacklisted "blacklisted"
+      $report += do $htmlPkgsSection ":x:" $it.result.failed "failed to build" "package" true
+      $report += do $htmlPkgsSection ":x:" $it.result.still_failing $"still failing to build \(also failed on ($base_ref))" "package" true
+      $report += do $htmlPkgsSection ":white_check_mark:" $it.result.tests "built" "test"
+      $report += do $htmlPkgsSection ":white_check_mark:" $it.result.built "built"
+      $report += do $htmlPkgsSection ":grey_question:" $it.result.unsupported "not supported on this runner"
+    }
+    $report += "\n</details>\n\n"
+  }
+
+  $report += $"<details><summary>Command</summary>\n\n```shell\n($nixpkgsReviewCmd)\n```\n\n</details>\n"
+
+  $reports
+  | where ($it.fetchCmd | is-not-empty)
+  | each { $"<li><details><summary><code>($in.system)</code></summary>\n\n```shell\n($in.fetchCmd)\n```\n\n</details></li>\n" }
+  | str join
+  | if ($in | is-not-empty) {
+    $report += $"\n<details><summary>Fetch from cache</summary><ul>\n($in)</ul></details>\n"
   }
 
   print $report
@@ -86,9 +114,7 @@ gha group "generate report" {
 
   if $success { print "SUCCESS" } else { print "FAILURE" }
 
-  $report
-  | str replace -r '^.*' $"$0 for [#($inputs.pr)]\(https://github.com/NixOS/nixpkgs/pull/($inputs.pr))"
-  | gha step-summary
+  $report | gha step-summary
 
   {
     reports: $reports
