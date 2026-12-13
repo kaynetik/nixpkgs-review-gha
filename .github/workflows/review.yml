@@ -17,56 +17,35 @@ on:
   workflow_dispatch:
     inputs:
       pr:
-        description: "Pull Request Number"
+        description: "Pull request number"
         required: true
         type: string
-      x86_64-linux:
-        description: "Run on x86_64-linux"
+      systems:
+        description: "Systems"
         required: true
-        type: boolean
-        default: true
-      aarch64-linux:
-        description: "Run on aarch64-linux"
-        required: true
-        type: boolean
-        default: true
-      x86_64-darwin:
-        description: "Run on x86_64-darwin"
+        type: string
+        default: "x86_64-linux aarch64-linux aarch64-darwin"
+      darwin-sandbox:
+        description: "Darwin sandbox"
         required: true
         type: choice
-        default: yes_sandbox_relaxed
+        default: "true"
         options:
-          - "no"
-          - yes_sandbox_false
-          - yes_sandbox_relaxed
-          - yes_sandbox_true
-      aarch64-darwin:
-        description: "Run on aarch64-darwin"
+          - "true"
+          - relaxed
+          - "false"
+      allow:
+        description: "Allow"
         required: true
         type: choice
-        default: yes_sandbox_relaxed
+        default: unfree + insecure
         options:
-          - "no"
-          - yes_sandbox_false
-          - yes_sandbox_relaxed
-          - yes_sandbox_true
-      riscv64-linux:
-        description: "Run on riscv64-linux (RISE runners)"
-        required: true
-        type: boolean
-        default: false
-      allow-unfree:
-        description: "Allow unfree packages"
-        required: true
-        type: boolean
-        default: true
-      allow-insecure:
-        description: "Allow insecure packages"
-        required: true
-        type: boolean
-        default: true
+          - unfree + insecure
+          - unfree
+          - insecure
+          - none
       builders:
-        description: "Nix builders to use"
+        description: "Builders"
         required: true
         type: choice
         default: "gha"
@@ -75,16 +54,16 @@ on:
           - "remote"
           - "both"
       tests:
-        description: "Build tests of affected packages"
+        description: "Build tests"
         required: true
         type: boolean
         default: false
       extra-args:
-        description: "nixpkgs-review extra args"
+        description: "Extra args"
         required: false
         type: string
       extra-build-args:
-        description: "nixpkgs-review extra --build-args"
+        description: "Extra --build-args"
         required: false
         type: string
       push-to-cache:
@@ -93,17 +72,17 @@ on:
         type: boolean
         default: true
       upterm:
-        description: "Start upterm session after nixpkgs-review"
+        description: "Upterm session"
         required: true
         type: boolean
         default: false
       post-result:
-        description: "Post Result"
+        description: "Post result"
         required: true
         type: boolean
         default: true
       on-success:
-        description: "What to do on review success"
+        description: "On success"
         required: true
         type: choice
         default: nothing
@@ -145,19 +124,16 @@ jobs:
         system:
           - x86_64-linux
           - aarch64-linux
-          - x86_64-darwin
           - aarch64-darwin
           - riscv64-linux
         exclude:
-          - system: ${{ !inputs.x86_64-linux && 'x86_64-linux' || '' }}
-          - system: ${{ !inputs.aarch64-linux && 'aarch64-linux' || '' }}
-          - system: ${{ inputs.x86_64-darwin == 'no' && 'x86_64-darwin' || '' }}
-          - system: ${{ inputs.aarch64-darwin == 'no' && 'aarch64-darwin' || '' }}
-          - system: ${{ !inputs.riscv64-linux && 'riscv64-linux' || '' }}
+          - system: ${{ !contains(inputs.systems, 'x86_64-linux') && 'x86_64-linux' || '' }}
+          - system: ${{ !contains(inputs.systems, 'aarch64-linux') && 'aarch64-linux' || '' }}
+          - system: ${{ !contains(inputs.systems, 'aarch64-darwin') && 'aarch64-darwin' || '' }}
+          - system: ${{ !contains(inputs.systems, 'riscv64-linux') && 'riscv64-linux' || '' }}
     runs-on: >-
       ${{ (matrix.system == 'x86_64-linux' && 'ubuntu-latest')
       || (matrix.system == 'aarch64-linux' && 'ubuntu-24.04-arm')
-      || (matrix.system == 'x86_64-darwin' && 'macos-latest')
       || (matrix.system == 'aarch64-darwin' && 'macos-latest')
       || (matrix.system == 'riscv64-linux' && 'ubuntu-24.04-riscv') }}
 
@@ -181,12 +157,7 @@ jobs:
         with:
           extra-nix-config: ${{ vars.EXTRA_NIX_CONFIG }}
           system: ${{ matrix.system }}
-          sandbox: ${{
-            (matrix.system == 'x86_64-darwin' && inputs.x86_64-darwin == 'yes_sandbox_false'
-            || matrix.system == 'aarch64-darwin' && inputs.aarch64-darwin == 'yes_sandbox_false') && 'false'
-            || (matrix.system == 'x86_64-darwin' && inputs.x86_64-darwin == 'yes_sandbox_relaxed'
-            || matrix.system == 'aarch64-darwin' && inputs.aarch64-darwin == 'yes_sandbox_relaxed') && 'relaxed'
-            || 'true' }}
+          sandbox: ${{ matrix.system == 'aarch64-darwin' && inputs.darwin-sandbox || 'true' }}
           builders: ${{ inputs.builders != 'gha' && vars.BUILDERS || '' }}
           ssh-key: ${{ inputs.builders != 'gha' && secrets.SSH_KEY || '' }}
           ssh-cert: ${{ inputs.builders != 'gha' && secrets.SSH_CERT || '' }}

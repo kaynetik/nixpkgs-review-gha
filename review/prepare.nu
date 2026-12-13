@@ -8,6 +8,20 @@ if $env.HAS_GH_TOKEN == '1' {
   }
 }
 
+gha group "validate systems" {
+  let supported = [x86_64-linux aarch64-linux aarch64-darwin riscv64-linux]
+  let unknown = $inputs.systems | where {|s| $s not-in $supported }
+
+  if ($unknown | is-not-empty) {
+    gha error $"Unsupported systems: ($unknown | str join ', '). Supported: ($supported | str join ', ')"
+    exit 1
+  }
+  if ($inputs.systems | is-empty) {
+    gha error $"No systems selected. Supported: ($supported | str join ', ')"
+    exit 1
+  }
+}
+
 gha group "display inputs" {
   $inputs | to json | print
 }

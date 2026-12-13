@@ -3,7 +3,7 @@
 Run [nixpkgs-review](https://github.com/Mic92/nixpkgs-review) in GitHub Actions
 
 ## Features
-- Build on `x86_64-linux`, `aarch64-linux`, `x86_64-darwin` and `aarch64-darwin`
+- Build on `x86_64-linux`, `aarch64-linux` and `aarch64-darwin`
 - Optionally build on `riscv64-linux` via the [RISE RISC-V Runners](https://riseproject.dev/2026/03/24/announcing-the-rise-risc-v-runners-free-native-risc-v-ci-on-github/) (off by default; requires installing the RISE GitHub App on your fork)
 - No local setup
 - Automatically post results on the reviewed pull request
@@ -21,7 +21,7 @@ Run [nixpkgs-review](https://github.com/Mic92/nixpkgs-review) in GitHub Actions
 ## Usage
 1. Open the [review workflow in the "Actions" tab](../../actions/workflows/review.yml)
 2. Click on "Run workflow"
-3. Enter the number of the pull request in nixpkgs you would like to review and click on "Run workflow"
+3. Enter the number of the pull request in nixpkgs you would like to review and click on "Run workflow". `Systems` is a space separated list (default: `x86_64-linux aarch64-linux aarch64-darwin`, `riscv64-linux` is also available) and `Darwin sandbox` defaults to `true` (`relaxed` and `false` are available as well)
 4. Reload the page if necessary and click on the review run to see the logs
 
 ## Optional Features

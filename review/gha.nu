@@ -47,16 +47,14 @@ export def "gha review-inputs" [] {
   | upsert extra-args { default "" }
   | upsert extra-build-args { default "" }
   | update cells -c [
-    x86_64-linux
-    aarch64-linux
-    riscv64-linux
-    allow-unfree
-    allow-insecure
     tests
     push-to-cache
     upterm
     post-result
   ] { $in == "true" }
+  | update systems { split row -r '[\s,]+' | compact -e | uniq }
+  | insert allow-unfree { $in.allow | str contains "unfree" }
+  | insert allow-insecure { $in.allow | str contains "insecure" }
   | update pr { str trim | str trim --left --char "#" | into int }
   | update extra-args {|inputs| prepend ([--tests] | where { $inputs.tests }) | compact -e | str join ' ' }
   | insert extra-args-raw { $in.extra-args }

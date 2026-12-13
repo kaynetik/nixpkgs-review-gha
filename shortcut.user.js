@@ -20,19 +20,19 @@ const reviewDefaults = ({
   hasLinuxRebuilds,
   hasDarwinRebuilds,
 }) => {
-  const darwinSandbox = "relaxed";
-
   const hasRebuilds = hasLinuxRebuilds || hasDarwinRebuilds;
-  const targetsStableRelease = targetBranch.match(/-\d\d\.\d\d$/);
+
+  const systems = [
+    ...(!hasRebuilds || hasLinuxRebuilds ? ["x86_64-linux", "aarch64-linux"] : []),
+    ...(!hasRebuilds || hasDarwinRebuilds ? ["aarch64-darwin"] : []),
+    // "riscv64-linux",
+  ];
 
   return {
     // "branch": "main",
-    "x86_64-linux": !hasRebuilds || hasLinuxRebuilds,
-    "aarch64-linux": !hasRebuilds || hasLinuxRebuilds,
-    "x86_64-darwin":
-      targetsStableRelease && (!hasRebuilds || hasDarwinRebuilds) ? `yes_sandbox_${darwinSandbox}` : "no",
-    "aarch64-darwin": !hasRebuilds || hasDarwinRebuilds ? `yes_sandbox_${darwinSandbox}` : "no",
-    // "riscv64-linux": false,
+    systems: systems.join(" "),
+    // "darwin-sandbox": "true", // true | relaxed | false
+    // "allow": "unfree + insecure", // unfree + insecure | unfree | insecure | none
     // "extra-args": "",
     // "push-to-cache": true,
     // "upterm": false,
